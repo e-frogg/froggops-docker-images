@@ -1,9 +1,11 @@
 ARG FOPS_IMAGE_VERSION
+ARG NODE_IMAGE=node:26-trixie
+ARG NODE_MIN_VERSION=26.15.0
 ARG CDPX_IMAGE=ghcr.io/inem0o/cdpx:0.3.1@sha256:91e49d374273999fba9db985fb3cd6710b766a85cd9b7f60f1011dc0f62f81b6
 
 FROM ${CDPX_IMAGE} AS cdpx
 
-FROM node:26-trixie AS node
+FROM ${NODE_IMAGE} AS node
 
 FROM composer/composer:2-bin AS composer
 FROM mlocati/php-extension-installer:latest AS php_extension_installer
@@ -98,7 +100,14 @@ COPY --from=node /usr/local/bin /usr/local/bin
 
 ENV PATH="/usr/local/lib/node_modules/.bin:${PATH}"
 
-RUN node --version && npm --version
+ARG NODE_MIN_VERSION
+RUN set -eu; \
+    actual="$(node -p 'process.versions.node')"; \
+    echo "Node.js ${actual} (minimum ${NODE_MIN_VERSION})"; \
+    test "${actual%%.*}" = "${NODE_MIN_VERSION%%.*}"; \
+    dpkg --compare-versions "$actual" ge "$NODE_MIN_VERSION"; \
+    npm --version; \
+    npx --version
 
 
 #
