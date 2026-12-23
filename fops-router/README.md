@@ -60,7 +60,15 @@ Le plugin `fops-caddy-router` maintient :
 - `/data/fops-router/registry.json` : registre persistant des stacks déclarées.
 - `/data/fops-router/generated/routes.Caddyfile` : vhosts générés depuis le registre.
 
-À chaque modification valide, le plugin régénère le Caddyfile dynamique complet puis recharge Caddy. Ce choix garde un état généré simple et déterministe ; les mutations de routes sont rares, donc le coût d’un reload complet est acceptable.
+À chaque enregistrement valide, le plugin régénère le Caddyfile dynamique complet, puis recharge Caddy **uniquement si le résultat a changé**. Redéployer une stack dont les routes sont identiques ne provoque donc aucun reload.
+
+Un reload de Caddy ferme par défaut les WebSockets relayées de **tous** les vhosts. Quand les routes changent réellement, `stream_close_delay 8h` garde ces connexions ouvertes ; celles encore actives au bout de ce délai sont fermées.
+
+Une modification manuelle de `/etc/fops-router/entrypoints/` n’est pas prise en compte par le réenregistrement d’une stack inchangée. Recharger Caddy explicitement :
+
+```bash
+docker exec fops-router caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile --address unix//run/caddy/admin.sock
+```
 
 ## Variables d’environnement (référence)
 

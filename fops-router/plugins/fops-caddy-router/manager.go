@@ -1,6 +1,7 @@
 package fopscaddyrouter
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"io"
@@ -151,7 +152,10 @@ func (m *Manager) commit(previous Registry, next Registry) error {
 		return err
 	}
 
-	if m.reloader != nil {
+	// Every Caddy reload cuts proxied WebSockets on all hosts, so redeploying a stack
+	// whose routes did not change must not trigger one.
+	unchanged := previousGeneratedErr == nil && bytes.Equal(previousGeneratedData, generated)
+	if m.reloader != nil && !unchanged {
 		if err := m.reloader(); err != nil {
 			_ = atomicWrite(m.registryPath, append(previousRegistryData, '\n'), 0644)
 			if previousGeneratedErr == nil {

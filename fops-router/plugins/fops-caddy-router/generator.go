@@ -7,6 +7,10 @@ import (
 	"strings"
 )
 
+// streamCloseDelay keeps proxied WebSockets open after a reload. Without it, Caddy closes
+// them all at once, including those of stacks whose routes did not change.
+const streamCloseDelay = "8h"
+
 func GenerateCaddyfile(registry Registry) ([]byte, error) {
 	if err := validateRegistry(registry); err != nil {
 		return nil, err
@@ -39,6 +43,7 @@ func GenerateCaddyfile(registry Registry) ([]byte, error) {
 			fmt.Fprintf(&buf, "%s {\n", strings.Join(hosts, ", "))
 			fmt.Fprintf(&buf, "\timport /etc/fops-router/entrypoint.Caddyfile %s\n\n", entrypoint)
 			fmt.Fprintf(&buf, "\treverse_proxy %s://%s:%d {\n", route.Upstream.Scheme, route.Upstream.NetworkAlias, route.Upstream.Port)
+			fmt.Fprintf(&buf, "\t\tstream_close_delay %s\n", streamCloseDelay)
 			if route.Upstream.Scheme == "https" {
 				buf.WriteString("\t\ttransport http {\n")
 				buf.WriteString("\t\t\ttls\n")
